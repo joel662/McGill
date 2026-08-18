@@ -37,6 +37,25 @@ public class JoystickTutorialController : MonoBehaviour
     private int bubblesPopped = 0;
     private float resizingTimer = 0f;
 
+    private AudioSource audioSource;
+    private AudioClip clipIntro;
+    private AudioClip clipBubblePhase;
+    private AudioClip clipResizePhase;
+    private AudioClip clipCompleted;
+
+    void Awake()
+    {
+        audioSource = gameObject.AddComponent<AudioSource>();
+        audioSource.playOnAwake = false;
+        audioSource.spatialBlend = 0f;
+        audioSource.loop = false;
+
+        clipIntro = Resources.Load<AudioClip>("Audio/joystick_intro");
+        clipBubblePhase = Resources.Load<AudioClip>("Audio/joystick_bubbles");
+        clipResizePhase = Resources.Load<AudioClip>("Audio/joystick_resize");
+        clipCompleted = Resources.Load<AudioClip>("Audio/joystick_completed");
+    }
+
     void Start()
     {
         if (joystickNextButton != null)
@@ -59,7 +78,6 @@ public class JoystickTutorialController : MonoBehaviour
         }
     }
 
-    // Called when the Next button is clicked to start the joystick tutorial
     public void OnJoystickNextClicked()
     {
         if (currentState == TutorialState.Menu)
@@ -70,23 +88,22 @@ public class JoystickTutorialController : MonoBehaviour
         }
     }
 
-    // Main workflow coroutine that introduces the controller and starts the bubble phase
     IEnumerator RunJoystickWorkflow()
     {
         currentState = TutorialState.IntroAndRay;
         SetInstructionText("Welcome to the joystick tutorial, here you will learn how to use the controller.\nAngle the controller up and down, notice how the line moves out of the controller with your movement.");
 
-        yield return new WaitForSeconds(15f);
+        yield return StartCoroutine(PlayAudioThenWait(clipIntro, 15f));
 
         StartBubblePoppingPhase();
     }
 
-    // Spawns 4 colored bubbles for the player to pop using the trigger button
     void StartBubblePoppingPhase()
     {
         currentState = TutorialState.BubblePopping;
         bubblesPopped = 0;
         SetInstructionText("Look around and find the bubbles – Point the line at one of the bubbles in front of you – Once the line touches the bubble, Use your index finger to press on the trigger button and pop the bubble.");
+        PlayAudio(clipBubblePhase);
 
         ClearBubbles();
 
@@ -111,7 +128,6 @@ public class JoystickTutorialController : MonoBehaviour
         }
     }
 
-    // Called by BubbleItem when a bubble is popped; advances to resizing phase after all 4 are popped
     public void RegisterBubblePopped(GameObject bubbleObj)
     {
         if (currentState != TutorialState.BubblePopping) return;
@@ -121,19 +137,26 @@ public class JoystickTutorialController : MonoBehaviour
         if (bubblesPopped >= 4)
         {
             ClearBubbles();
-            StartCoroutine(StartResizingPhase());
+            StartCoroutine(WaitForAudioThenStartResizing());
         }
     }
 
-    // Spawns resize objects and allows player to resize them using thumbstick for 20 seconds
+    private IEnumerator WaitForAudioThenStartResizing()
+    {
+        yield return StartCoroutine(WaitForCurrentAudioToFinish());
+        yield return StartCoroutine(StartResizingPhase());
+    }
+
     IEnumerator StartResizingPhase()
     {
         currentState = TutorialState.ObjectResizing;
         SetInstructionText("Look around to find the objects. Now point to an object in front of you – With your thumb, move the joystick to the left and right and see how the objects change in size.");
+        PlayAudio(clipResizePhase);
 
         SpawnResizeObjects();
 
-        resizingTimer = 20f;
+        float audioLength = (clipResizePhase != null) ? clipResizePhase.length : 0f;
+        resizingTimer = Mathf.Max(audioLength, 20f);
         while (resizingTimer > 0f)
         {
             resizingTimer -= Time.deltaTime;
@@ -142,13 +165,13 @@ public class JoystickTutorialController : MonoBehaviour
 
         ClearResizeObjects();
         SetInstructionText("Joystick module completed! You can return home.");
+        PlayAudio(clipCompleted);
         currentState = TutorialState.Completed;
 
         if (homeButtonGO != null)
             homeButtonGO.SetActive(true);
     }
 
-    // Creates resize objects at spawn points with XR hover interaction
     void SpawnResizeObjects()
     {
         ClearResizeObjects();
@@ -179,7 +202,6 @@ public class JoystickTutorialController : MonoBehaviour
         }
     }
 
-    // Destroys all resize objects and clears the list
     void ClearResizeObjects()
     {
         foreach (GameObject obj in activeResizeObjects)
@@ -190,7 +212,6 @@ public class JoystickTutorialController : MonoBehaviour
         currentHoveredResizeObject = null;
     }
 
-    // Reads thumbstick input and scales the currently hovered object (left = smaller, right = bigger)
     void HandleThumbstickResize()
     {
         if (currentHoveredResizeObject == null) return;
@@ -217,7 +238,6 @@ public class JoystickTutorialController : MonoBehaviour
         }
     }
 
-    // Destroys all bubble objects and clears the list
     void ClearBubbles()
     {
         foreach (GameObject b in activeBubbles)
@@ -227,16 +247,52 @@ public class JoystickTutorialController : MonoBehaviour
         activeBubbles.Clear();
     }
 
-    // Updates the instruction text display
     void SetInstructionText(string text)
     {
         if (instructionText != null)
             instructionText.text = text;
     }
 
-    // Resets the tutorial to the main menu state
+    private void PlayAudio(AudioClip clip)
+    {
+        if (audioSource != null && clip != null)
+        {
+            audioSource.clip = clip;
+            audioSource.Play();
+        }
+    }
+
+    private IEnumerator WaitForCurrentAudioToFinish()
+    {
+        if (audioSource != null)
+        {
+            while (audioSource.isPlaying)
+                yield return null;
+        }
+    }
+
+    private IEnumerator PlayAudioThenWait(AudioClip clip, float minimumTotalWait)
+    {
+        if (audioSource != null && clip != null)
+        {
+            audioSource.clip = clip;
+            audioSource.Play();
+            float remaining = minimumTotalWait - clip.length;
+            yield return new WaitForSeconds(clip.length);
+            if (remaining > 0f)
+                yield return new WaitForSeconds(remaining);
+        }
+        else
+        {
+            yield return new WaitForSeconds(minimumTotalWait);
+        }
+    }
+
     public void ShowMainMenu()
     {
+        if (audioSource != null && audioSource.isPlaying)
+            audioSource.Stop();
+
         currentState = TutorialState.Menu;
         if (joystickModulePanel != null) joystickModulePanel.SetActive(false);
         if (mainMenuPanel != null) mainMenuPanel.SetActive(true);
@@ -247,7 +303,6 @@ public class JoystickTutorialController : MonoBehaviour
         ClearResizeObjects();
     }
 
-    // Returns to the main menu when home button is clicked
     public void ReturnToHome()
     {
         ShowMainMenu();

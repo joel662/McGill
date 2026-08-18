@@ -1,0 +1,51 @@
+========================================
+VOICEOVER SCRIPT - VR Tutorial Modules
+========================================
+
+========================================
+JOYSTICK TUTORIAL MODULE
+========================================
+
+[1] INTRO (plays at start, 15 second pause after)
+"Welcome to the joystick tutorial, here you will learn how to use the controller. Angle the controller up and down, notice how the line moves out of the controller with your movement."
+
+[2] BUBBLE POPPING PHASE
+"Look around and find the bubbles. Point the line at one of the bubbles in front of you. Once the line touches the bubble, use your index finger to press on the trigger button and pop the bubble."
+
+[3] OBJECT RESIZING PHASE
+"Look around to find the objects. Now point to an object in front of you. With your thumb, move the joystick to the left and right and see how the objects change in size."
+
+[4] COMPLETION
+"Joystick module completed! You can return home."
+
+
+========================================
+NAVIGATION TUTORIAL MODULE
+========================================
+
+[1] INTRO (plays at start, 5 second pause after)
+"Welcome to the navigation tutorial, here you will learn where to find the tools you will need for your artmaking experience."
+
+[2] FIND WAYSTONE (arrow guides player)
+"Turn your head and follow the arrow to find the waystone."
+
+[3] FIND PAINTBRUSHES
+"Look around and point the controller to the paintbrushes."
+
+[4] FIND COLOUR WHEEL
+"Now, find the colour wheel and point to the colour wheel with your controller."
+
+[5] FIND MUSIC PANEL
+"Now, point your controller to the music panel."
+
+[6] COMPLETION
+"Navigation module completed! You can return home."
+
+
+========================================
+RECORDING NOTES
+========================================
+- Speak clearly and at a moderate pace
+- Leave a brief pause between sentences
+- Keep tone friendly and instructional
+- Total: 10 voiceover clips needed
