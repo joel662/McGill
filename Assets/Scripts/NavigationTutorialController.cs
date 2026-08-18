@@ -1,6 +1,5 @@
 using UnityEngine;
 using UnityEngine.UI;
-using UnityEngine.XR.Interaction.Toolkit;
 using System.Collections;
 using System.Collections.Generic;
 using TMPro;
@@ -18,11 +17,7 @@ public class NavigationTutorialController : MonoBehaviour
 
     [Header("Navigation Target")]
     public GameObject waystoneCanvas;
-
-    [Header("Waystone Buttons")]
-    public GameObject paintbrushButton;
-    public GameObject colourWheelButton;
-    public GameObject musicPanelButton;
+    public Collider waystoneCollider;
 
     [Header("Arrow Visual Cues")]
     public RectTransform arrowContainer;
@@ -67,6 +62,7 @@ public class NavigationTutorialController : MonoBehaviour
         }
     }
 
+    // Called when the Next button is clicked to start the navigation tutorial
     public void OnNavigationNextClicked()
     {
         if (currentStep == NavigationStep.Menu)
@@ -77,29 +73,25 @@ public class NavigationTutorialController : MonoBehaviour
         }
     }
 
+    // Main workflow coroutine that guides user through the navigation tutorial steps
     IEnumerator RunNavigationWorkflow()
     {
-        // Step 1: Intro
         currentStep = NavigationStep.Intro;
-        if (instructionText != null)
-            instructionText.text = "Welcome to the navigation tutorial, here you will learn where to find the tools you will need for your artmaking experience.";
+        SetInstructionText("Welcome to the navigation tutorial, here you will learn where to find the tools you will need for your artmaking experience.");
 
         yield return new WaitForSeconds(5f);
 
-        // Step 2: Find Waystone with arrow
         currentStep = NavigationStep.FindWaystone;
-        if (instructionText != null)
-            instructionText.text = "Turn your head and follow the arrow to find the waystone.";
+        SetInstructionText("Turn your head and follow the arrow to find the waystone.");
 
         if (waystoneCanvas != null)
             waystoneCanvas.SetActive(true);
 
-        if (hoverText != null)
-            hoverText.text = "WayStone";
-
+        SetHoverText("WayStone");
         SpawnArrows();
     }
 
+    // Instantiates arrow UI prefabs to guide the player toward the waystone
     void SpawnArrows()
     {
         ClearArrows();
@@ -114,21 +106,19 @@ public class NavigationTutorialController : MonoBehaviour
         }
     }
 
+    // Calculates angle to waystone and rotates arrows to point toward it; triggers OnWaystoneFound when player looks at waystone
     void UpdateArrowRotations()
     {
-        if (waystoneCanvas == null || !waystoneCanvas.activeSelf) return;
-        if (playerCamera == null) return;
+        if (waystoneCanvas == null || !waystoneCanvas.activeSelf || playerCamera == null) return;
 
         Vector3 toTarget = waystoneCanvas.transform.position - playerCamera.position;
         Vector3 forward = playerCamera.forward;
-
         toTarget.y = 0;
         forward.y = 0;
 
         float angle = Vector3.SignedAngle(forward, toTarget, Vector3.up);
-        bool isLookingAtTarget = Mathf.Abs(angle) < hideArrowAngle;
 
-        if (isLookingAtTarget)
+        if (Mathf.Abs(angle) < hideArrowAngle)
         {
             OnWaystoneFound();
             return;
@@ -136,11 +126,12 @@ public class NavigationTutorialController : MonoBehaviour
 
         foreach (GameObject arrow in activeArrows)
         {
-            if (arrow == null) continue;
-            arrow.transform.localRotation = Quaternion.Euler(0f, 0f, -angle);
+            if (arrow != null)
+                arrow.transform.localRotation = Quaternion.Euler(0f, 0f, -angle);
         }
     }
 
+    // Called when player looks at the waystone; clears arrows and disables collider so controller can reach buttons
     public void OnWaystoneFound()
     {
         if (currentStep != NavigationStep.FindWaystone) return;
@@ -148,81 +139,75 @@ public class NavigationTutorialController : MonoBehaviour
         currentStep = NavigationStep.FindPaintbrush;
         ClearArrows();
 
-        if (hoverText != null)
-            hoverText.text = "WayStone";
+        if (waystoneCollider != null)
+            waystoneCollider.enabled = false;
 
-        StartCoroutine(GoToPaintbrushStep());
+        StartCoroutine(ShowInstructionAfterDelay("Look around and point the controller to the paintbrushes."));
     }
 
-    IEnumerator GoToPaintbrushStep()
-    {
-        yield return new WaitForSeconds(1f);
-
-        if (instructionText != null)
-            instructionText.text = "Look around and point the controller to the paintbrushes.";
-    }
-
+    // Called when player points at the paintbrush button on the waystone
     public void OnPaintbrushFound()
     {
         if (currentStep != NavigationStep.FindPaintbrush) return;
-
-        StartCoroutine(GoToColourWheelStep());
+        StartCoroutine(TransitionToStep(NavigationStep.FindColourWheel,
+            "Now, find the colour wheel and point to the colour wheel with your controller."));
     }
 
-    IEnumerator GoToColourWheelStep()
-    {
-        yield return new WaitForSeconds(1f);
-
-        currentStep = NavigationStep.FindColourWheel;
-        if (instructionText != null)
-            instructionText.text = "Now, find the colour wheel and point to the colour wheel with your controller.";
-    }
-
+    // Called when player points at the colour wheel button on the waystone
     public void OnColourWheelFound()
     {
         if (currentStep != NavigationStep.FindColourWheel) return;
-
-        StartCoroutine(GoToMusicPanelStep());
+        StartCoroutine(TransitionToStep(NavigationStep.FindMusicPanel,
+            "Now, point your controller to the music panel."));
     }
 
-    IEnumerator GoToMusicPanelStep()
-    {
-        yield return new WaitForSeconds(1f);
-
-        currentStep = NavigationStep.FindMusicPanel;
-        if (instructionText != null)
-            instructionText.text = "Now, point your controller to the music panel.";
-    }
-
+    // Called when player points at the music panel button on the waystone
     public void OnMusicPanelFound()
     {
         if (currentStep != NavigationStep.FindMusicPanel) return;
-
         CompleteNavigation();
     }
 
+    // Waits before showing the next instruction text
+    IEnumerator ShowInstructionAfterDelay(string instruction)
+    {
+        yield return new WaitForSeconds(1f);
+        SetInstructionText(instruction);
+    }
+
+    // Waits before transitioning to the next step and updating instruction text
+    IEnumerator TransitionToStep(NavigationStep nextStep, string instruction)
+    {
+        yield return new WaitForSeconds(1f);
+        currentStep = nextStep;
+        SetInstructionText(instruction);
+    }
+
+    // Updates the hover text display; defaults to "WayStone" when empty
     public void SetHoverText(string text)
     {
         if (hoverText != null)
-        {
             hoverText.text = string.IsNullOrEmpty(text) ? "WayStone" : text;
-        }
     }
 
+    // Updates the instruction text display
+    void SetInstructionText(string text)
+    {
+        if (instructionText != null)
+            instructionText.text = text;
+    }
+
+    // Marks the navigation module as completed and shows the home button
     void CompleteNavigation()
     {
         currentStep = NavigationStep.Completed;
-
-        if (instructionText != null)
-            instructionText.text = "Navigation module completed! You can return home.";
-
-        if (hoverText != null)
-            hoverText.text = "";
+        SetInstructionText("Navigation module completed! You can return home.");
 
         if (homeButtonGO != null)
             homeButtonGO.SetActive(true);
     }
 
+    // Destroys all active arrow instances and clears the list
     void ClearArrows()
     {
         foreach (GameObject arrow in activeArrows)
@@ -232,6 +217,7 @@ public class NavigationTutorialController : MonoBehaviour
         activeArrows.Clear();
     }
 
+    // Resets the tutorial to the main menu state
     public void ShowMainMenu()
     {
         currentStep = NavigationStep.Menu;
@@ -246,8 +232,12 @@ public class NavigationTutorialController : MonoBehaviour
 
         if (waystoneCanvas != null)
             waystoneCanvas.SetActive(false);
+
+        if (waystoneCollider != null)
+            waystoneCollider.enabled = true;
     }
 
+    // Returns to the main menu when home button is clicked
     public void ReturnToHome()
     {
         ShowMainMenu();

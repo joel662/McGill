@@ -306,7 +306,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   mainMenuPanel: {fileID: 2008706845}
   joystickModulePanel: {fileID: 936187562}
-  navigationModuleButton: {fileID: 0}
   instructionText: {fileID: 491609987}
   joystickNextButton: {fileID: 32999633}
   homeButtonGO: {fileID: 1830770902}
@@ -361,9 +360,7 @@ MonoBehaviour:
   homeButtonGO: {fileID: 1830770902}
   homeButton: {fileID: 845804089}
   waystoneCanvas: {fileID: 1480233289}
-  paintbrushButton: {fileID: 1959261958}
-  colourWheelButton: {fileID: 1444786185}
-  musicPanelButton: {fileID: 854944401}
+  waystoneCollider: {fileID: 1480233291}
   arrowContainer: {fileID: 1797210331}
   arrowUIPrefab: {fileID: 4591089091258140484, guid: 524be9cd5d8e65743972a77d506b85de, type: 3}
   arrowCount: 1
@@ -1963,7 +1960,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 180, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: -1.8000004}
+  m_AnchoredPosition: {x: 0, y: 7.9}
   m_SizeDelta: {x: 160, y: 30}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &854944403
@@ -2060,7 +2057,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 59cde09592e459d4796d3fbe2504adce, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  buttonType: 3
+  buttonType: 2
   hoverDisplayName: Music Panel
 --- !u!1 &912106911
 GameObject:
@@ -3222,7 +3219,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 180, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0.000008568168, y: -21.5}
+  m_AnchoredPosition: {x: 0.000008568168, y: -11.799999}
   m_SizeDelta: {x: 160, y: 30}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1444786187
@@ -3319,7 +3316,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 59cde09592e459d4796d3fbe2504adce, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  buttonType: 2
+  buttonType: 1
   hoverDisplayName: Color Wheel
 --- !u!1 &1445028668
 GameObject:
@@ -3954,7 +3951,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 180, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0.000008568168, y: -40.1}
+  m_AnchoredPosition: {x: 0.000008568168, y: -30.399998}
   m_SizeDelta: {x: 160, y: 30}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1959261960
@@ -3969,7 +3966,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 59cde09592e459d4796d3fbe2504adce, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  buttonType: 1
+  buttonType: 0
   hoverDisplayName: Paint Brush
 --- !u!114 &1959261961
 MonoBehaviour:

@@ -7,12 +7,13 @@ public class BubbleItem : MonoBehaviour
     private MeshRenderer meshRenderer;
     private ParticleSystem popParticleSystem;
     private JoystickTutorialController tutorialController;
+    private Collider bubbleCollider;
     private bool isPopped = false;
 
     void Awake()
     {
         meshRenderer = GetComponent<MeshRenderer>();
-        // Find the Particle System component in the children
+        bubbleCollider = GetComponent<Collider>();
         popParticleSystem = GetComponentInChildren<ParticleSystem>();
         tutorialController = FindObjectOfType<JoystickTutorialController>();
 
@@ -23,6 +24,7 @@ public class BubbleItem : MonoBehaviour
         }
     }
 
+    // Sets up the bubble with the given material and enables rendering/collision
     public void Initialize(Material mat)
     {
         isPopped = false;
@@ -35,56 +37,52 @@ public class BubbleItem : MonoBehaviour
                 SetMaterialOpaque(meshRenderer.material, false);
             }
         }
-        GetComponent<Collider>().enabled = true;
+        if (bubbleCollider != null)
+            bubbleCollider.enabled = true;
     }
 
+    // Pops the bubble: plays particle effect, hides mesh, notifies controller, and destroys after delay
     public void Pop()
     {
         if (isPopped) return;
         isPopped = true;
 
-        // 1. Make material opaque
         if (meshRenderer != null && meshRenderer.material != null)
-        {
             SetMaterialOpaque(meshRenderer.material, true);
-        }
 
-        // 2. Play the child particle system
         if (popParticleSystem != null)
         {
             popParticleSystem.gameObject.SetActive(true);
             popParticleSystem.Play();
         }
 
-        // 3. Hide bubble mesh and disable collider immediately
-        GetComponent<Collider>().enabled = false;
-        if (meshRenderer != null) meshRenderer.enabled = false;
+        if (bubbleCollider != null)
+            bubbleCollider.enabled = false;
 
-        // 4. Notify controller
+        if (meshRenderer != null)
+            meshRenderer.enabled = false;
+
         if (tutorialController != null)
-        {
             tutorialController.RegisterBubblePopped(gameObject);
-        }
 
-        // 5. Destroy the bubble object after particles finish (3 seconds)
         Destroy(gameObject, 3f);
     }
 
+    // Changes material to opaque rendering mode for the pop effect
     void SetMaterialOpaque(Material mat, bool opaque)
     {
-        if (opaque)
-        {
-            mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.One);
-            mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.Zero);
-            mat.SetInt("_ZWrite", 1);
-            mat.DisableKeyword("_ALPHATEST_ON");
-            mat.DisableKeyword("_ALPHABLEND_ON");
-            mat.DisableKeyword("_ALPHAPREMULTIPLY_ON");
-            mat.renderQueue = -1;
-            
-            Color c = mat.color;
-            c.a = 1.0f;
-            mat.color = c;
-        }
+        if (!opaque) return;
+
+        mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.One);
+        mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.Zero);
+        mat.SetInt("_ZWrite", 1);
+        mat.DisableKeyword("_ALPHATEST_ON");
+        mat.DisableKeyword("_ALPHABLEND_ON");
+        mat.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+        mat.renderQueue = -1;
+
+        Color c = mat.color;
+        c.a = 1.0f;
+        mat.color = c;
     }
 }

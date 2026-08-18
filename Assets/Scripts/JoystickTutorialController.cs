@@ -11,30 +11,31 @@ public class JoystickTutorialController : MonoBehaviour
     [Header("UI Panels & Text")]
     public GameObject mainMenuPanel;
     public GameObject joystickModulePanel;
-    public GameObject navigationModuleButton;
     public TMP_Text instructionText;
     public Button joystickNextButton;
     public GameObject homeButtonGO;
     public Button homeButton;
 
     [Header("Bubble Module Spawning")]
-    public GameObject bubblePrefab; // Drag your Bubble prefab here
-    public Material[] bubbleMaterials; // Drag Color1, Color2, Color3, Color4 here
-    public Transform[] bubbleSpawnPoints; // Optional preset locations around the user
-    private List<GameObject> activeBubbles = new List<GameObject>();
-    private int bubblesPopped = 0;
+    public GameObject bubblePrefab;
+    public Material[] bubbleMaterials;
+    public Transform[] bubbleSpawnPoints;
 
     [Header("Resizing Module")]
     public GameObject resizeObjectPrefab;
     public float minScale = 0.5f;
     public float maxScale = 2.5f;
     public float resizeSpeed = 2.0f;
-    private List<GameObject> activeResizeObjects = new List<GameObject>();
-    private GameObject currentHoveredResizeObject;
-    private float resizingTimer = 0f;
 
     private enum TutorialState { Menu, IntroAndRay, BubblePopping, ObjectResizing, Completed }
     private TutorialState currentState = TutorialState.Menu;
+
+    private List<GameObject> activeBubbles = new List<GameObject>();
+    private List<GameObject> activeResizeObjects = new List<GameObject>();
+    private List<InputDevice> cachedDevices = new List<InputDevice>();
+    private GameObject currentHoveredResizeObject;
+    private int bubblesPopped = 0;
+    private float resizingTimer = 0f;
 
     void Start()
     {
@@ -58,40 +59,37 @@ public class JoystickTutorialController : MonoBehaviour
         }
     }
 
+    // Called when the Next button is clicked to start the joystick tutorial
     public void OnJoystickNextClicked()
     {
         if (currentState == TutorialState.Menu)
         {
-            if (navigationModuleButton != null)
-                navigationModuleButton.SetActive(false);
             mainMenuPanel.SetActive(false);
             joystickModulePanel.SetActive(true);
             StartCoroutine(RunJoystickWorkflow());
         }
     }
 
+    // Main workflow coroutine that introduces the controller and starts the bubble phase
     IEnumerator RunJoystickWorkflow()
     {
         currentState = TutorialState.IntroAndRay;
-        if (instructionText != null)
-            instructionText.text = "Welcome to the joystick tutorial, here you will learn how to use the controller.\nAngle the controller up and down, notice how the line moves out of the controller with your movement.";
+        SetInstructionText("Welcome to the joystick tutorial, here you will learn how to use the controller.\nAngle the controller up and down, notice how the line moves out of the controller with your movement.");
 
-        // Wait for the requested 15-second pause
         yield return new WaitForSeconds(15f);
 
         StartBubblePoppingPhase();
     }
 
+    // Spawns 4 colored bubbles for the player to pop using the trigger button
     void StartBubblePoppingPhase()
     {
         currentState = TutorialState.BubblePopping;
         bubblesPopped = 0;
-        if (instructionText != null)
-            instructionText.text = "Look around and find the bubbles – Point the line at one of the bubbles in front of you – Once the line touches the bubble, Use your index finger to press on the trigger button and pop the bubble.";
+        SetInstructionText("Look around and find the bubbles – Point the line at one of the bubbles in front of you – Once the line touches the bubble, Use your index finger to press on the trigger button and pop the bubble.");
 
         ClearBubbles();
 
-        // Spawn 4 bubbles using Color1 to Color4 materials
         for (int i = 0; i < 4; i++)
         {
             Vector3 spawnPos = Vector3.forward * 2f + new Vector3(Random.Range(-1.5f, 1.5f), Random.Range(0f, 1f), Random.Range(0f, 1.5f));
@@ -113,6 +111,7 @@ public class JoystickTutorialController : MonoBehaviour
         }
     }
 
+    // Called by BubbleItem when a bubble is popped; advances to resizing phase after all 4 are popped
     public void RegisterBubblePopped(GameObject bubbleObj)
     {
         if (currentState != TutorialState.BubblePopping) return;
@@ -126,11 +125,11 @@ public class JoystickTutorialController : MonoBehaviour
         }
     }
 
+    // Spawns resize objects and allows player to resize them using thumbstick for 20 seconds
     IEnumerator StartResizingPhase()
     {
         currentState = TutorialState.ObjectResizing;
-        if (instructionText != null)
-            instructionText.text = "Look around to find the objects. Now point to an object in front of you – With your thumb, move the joystick to the left and right and see how the objects change in size.";
+        SetInstructionText("Look around to find the objects. Now point to an object in front of you – With your thumb, move the joystick to the left and right and see how the objects change in size.");
 
         SpawnResizeObjects();
 
@@ -142,16 +141,14 @@ public class JoystickTutorialController : MonoBehaviour
         }
 
         ClearResizeObjects();
-
-        if (instructionText != null)
-            instructionText.text = "Joystick module completed! You can return home.";
+        SetInstructionText("Joystick module completed! You can return home.");
         currentState = TutorialState.Completed;
 
-        Debug.Log("Tutorial completed. homeButtonGO is " + (homeButtonGO != null ? "assigned" : "NULL"));
         if (homeButtonGO != null)
             homeButtonGO.SetActive(true);
     }
 
+    // Creates resize objects at spawn points with XR hover interaction
     void SpawnResizeObjects()
     {
         ClearResizeObjects();
@@ -161,6 +158,7 @@ public class JoystickTutorialController : MonoBehaviour
         for (int i = 0; i < bubbleSpawnPoints.Length; i++)
         {
             if (bubbleSpawnPoints[i] == null) continue;
+
             GameObject obj = Instantiate(resizeObjectPrefab, bubbleSpawnPoints[i].position, Quaternion.identity);
 
             if (obj.GetComponent<Collider>() == null)
@@ -181,6 +179,7 @@ public class JoystickTutorialController : MonoBehaviour
         }
     }
 
+    // Destroys all resize objects and clears the list
     void ClearResizeObjects()
     {
         foreach (GameObject obj in activeResizeObjects)
@@ -191,18 +190,18 @@ public class JoystickTutorialController : MonoBehaviour
         currentHoveredResizeObject = null;
     }
 
+    // Reads thumbstick input and scales the currently hovered object (left = smaller, right = bigger)
     void HandleThumbstickResize()
     {
         if (currentHoveredResizeObject == null) return;
 
-        List<InputDevice> devices = new List<InputDevice>();
-        InputDevices.GetDevicesWithCharacteristics(InputDeviceCharacteristics.Controller, devices);
+        cachedDevices.Clear();
+        InputDevices.GetDevicesWithCharacteristics(InputDeviceCharacteristics.Controller, cachedDevices);
 
         float moveX = 0f;
-        foreach (var device in devices)
+        foreach (var device in cachedDevices)
         {
-            Vector2 thumbstickValue;
-            if (device.TryGetFeatureValue(CommonUsages.primary2DAxis, out thumbstickValue))
+            if (device.TryGetFeatureValue(CommonUsages.primary2DAxis, out Vector2 thumbstickValue))
             {
                 if (Mathf.Abs(thumbstickValue.x) > Mathf.Abs(moveX))
                     moveX = thumbstickValue.x;
@@ -218,6 +217,7 @@ public class JoystickTutorialController : MonoBehaviour
         }
     }
 
+    // Destroys all bubble objects and clears the list
     void ClearBubbles()
     {
         foreach (GameObject b in activeBubbles)
@@ -227,12 +227,19 @@ public class JoystickTutorialController : MonoBehaviour
         activeBubbles.Clear();
     }
 
+    // Updates the instruction text display
+    void SetInstructionText(string text)
+    {
+        if (instructionText != null)
+            instructionText.text = text;
+    }
+
+    // Resets the tutorial to the main menu state
     public void ShowMainMenu()
     {
         currentState = TutorialState.Menu;
         if (joystickModulePanel != null) joystickModulePanel.SetActive(false);
         if (mainMenuPanel != null) mainMenuPanel.SetActive(true);
-        if (navigationModuleButton != null) navigationModuleButton.SetActive(true);
         if (homeButtonGO != null) homeButtonGO.SetActive(false);
 
         StopAllCoroutines();
@@ -240,6 +247,7 @@ public class JoystickTutorialController : MonoBehaviour
         ClearResizeObjects();
     }
 
+    // Returns to the main menu when home button is clicked
     public void ReturnToHome()
     {
         ShowMainMenu();

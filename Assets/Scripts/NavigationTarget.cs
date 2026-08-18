@@ -20,6 +20,7 @@ public class NavigationTarget : MonoBehaviour
     {
         interactable = GetComponent<XRSimpleInteractable>();
         waystoneCollider = GetComponent<Collider>();
+        navigationController = FindObjectOfType<NavigationTutorialController>();
 
         if (interactable != null)
         {
@@ -36,33 +37,28 @@ public class NavigationTarget : MonoBehaviour
         hasBeenFound = false;
         if (waystoneCollider != null)
             waystoneCollider.enabled = true;
-        if (navigationController == null)
-            navigationController = FindObjectOfType<NavigationTutorialController>();
     }
 
+    // Called when XR controller ray hovers over this object; updates hover text and disables collider if waystone
     void OnHoverEntered(HoverEnterEventArgs args)
     {
-        if (navigationController != null)
+        if (navigationController == null) return;
+
+        navigationController.SetHoverText(displayName);
+
+        if (isWaystone && !hasBeenFound)
         {
-            navigationController.SetHoverText(displayName);
-
-            if (isWaystone && !hasBeenFound)
-            {
-                hasBeenFound = true;
-                navigationController.OnWaystoneFound();
-
-                if (waystoneCollider != null)
-                    waystoneCollider.enabled = false;
-            }
+            hasBeenFound = true;
+            if (waystoneCollider != null)
+                waystoneCollider.enabled = false;
         }
     }
 
+    // Called when XR controller ray stops hovering; clears the hover text
     void OnHoverExited(HoverExitEventArgs args)
     {
         if (navigationController != null)
-        {
             navigationController.SetHoverText("");
-        }
     }
 
     void OnDestroy()
