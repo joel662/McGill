@@ -11,6 +11,7 @@ public class JoystickTutorialController : MonoBehaviour
     [Header("UI Panels & Text")]
     public GameObject mainMenuPanel;
     public GameObject joystickModulePanel;
+    public GameObject navigationModuleButton;
     public TMP_Text instructionText;
     public Button joystickNextButton;
     public GameObject homeButtonGO;
@@ -61,6 +62,8 @@ public class JoystickTutorialController : MonoBehaviour
     {
         if (currentState == TutorialState.Menu)
         {
+            if (navigationModuleButton != null)
+                navigationModuleButton.SetActive(false);
             mainMenuPanel.SetActive(false);
             joystickModulePanel.SetActive(true);
             StartCoroutine(RunJoystickWorkflow());
@@ -229,6 +232,7 @@ public class JoystickTutorialController : MonoBehaviour
         currentState = TutorialState.Menu;
         if (joystickModulePanel != null) joystickModulePanel.SetActive(false);
         if (mainMenuPanel != null) mainMenuPanel.SetActive(true);
+        if (navigationModuleButton != null) navigationModuleButton.SetActive(true);
         if (homeButtonGO != null) homeButtonGO.SetActive(false);
 
         StopAllCoroutines();
