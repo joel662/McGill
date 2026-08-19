@@ -8,13 +8,11 @@ public class NavigationTarget : MonoBehaviour
     [Tooltip("Display name shown when hovering over this object")]
     public string displayName;
 
-    private NavigationTutorialController navigationController;
     private XRSimpleInteractable interactable;
 
     void Awake()
     {
         interactable = GetComponent<XRSimpleInteractable>();
-        navigationController = FindObjectOfType<NavigationTutorialController>();
 
         if (interactable != null)
         {
@@ -28,16 +26,21 @@ public class NavigationTarget : MonoBehaviour
 
     void OnHoverEntered(HoverEnterEventArgs args)
     {
-        if (navigationController == null) return;
+        var controller = NavigationTutorialController.Instance;
+        if (controller == null)
+            controller = FindObjectOfType<NavigationTutorialController>();
+        if (controller == null) return;
 
-        navigationController.SetHoverText(displayName);
+        controller.SetHoverText(displayName);
     }
 
-    // Called when XR controller ray stops hovering; clears the hover text
     void OnHoverExited(HoverExitEventArgs args)
     {
-        if (navigationController != null)
-            navigationController.SetHoverText("");
+        var controller = NavigationTutorialController.Instance;
+        if (controller == null)
+            controller = FindObjectOfType<NavigationTutorialController>();
+        if (controller != null)
+            controller.SetHoverText("");
     }
 
     void OnDestroy()

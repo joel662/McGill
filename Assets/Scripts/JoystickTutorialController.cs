@@ -8,6 +8,8 @@ using TMPro;
 
 public class JoystickTutorialController : MonoBehaviour
 {
+    public static JoystickTutorialController Instance { get; private set; }
+
     [Header("UI Panels & Text")]
     public GameObject mainMenuPanel;
     public GameObject joystickModulePanel;
@@ -36,6 +38,8 @@ public class JoystickTutorialController : MonoBehaviour
     private GameObject currentHoveredResizeObject;
     private int bubblesPopped = 0;
     private float resizingTimer = 0f;
+    private float deviceRefreshTimer = 0f;
+    private const float DeviceRefreshInterval = 1f;
 
     private AudioSource audioSource;
     private AudioClip clipIntro;
@@ -45,6 +49,8 @@ public class JoystickTutorialController : MonoBehaviour
 
     void Awake()
     {
+        Instance = this;
+
         audioSource = gameObject.AddComponent<AudioSource>();
         audioSource.playOnAwake = false;
         audioSource.spatialBlend = 0f;
@@ -153,6 +159,10 @@ public class JoystickTutorialController : MonoBehaviour
         SetInstructionText("Look around to find the objects. Now point to an object in front of you – With your thumb, move the joystick to the left and right and see how the objects change in size.");
         PlayAudio(clipResizePhase);
 
+        cachedDevices.Clear();
+        InputDevices.GetDevicesWithCharacteristics(InputDeviceCharacteristics.Controller, cachedDevices);
+        deviceRefreshTimer = DeviceRefreshInterval;
+
         SpawnResizeObjects();
 
         float audioLength = (clipResizePhase != null) ? clipResizePhase.length : 0f;
@@ -216,8 +226,13 @@ public class JoystickTutorialController : MonoBehaviour
     {
         if (currentHoveredResizeObject == null) return;
 
-        cachedDevices.Clear();
-        InputDevices.GetDevicesWithCharacteristics(InputDeviceCharacteristics.Controller, cachedDevices);
+        deviceRefreshTimer -= Time.deltaTime;
+        if (deviceRefreshTimer <= 0f)
+        {
+            cachedDevices.Clear();
+            InputDevices.GetDevicesWithCharacteristics(InputDeviceCharacteristics.Controller, cachedDevices);
+            deviceRefreshTimer = DeviceRefreshInterval;
+        }
 
         float moveX = 0f;
         foreach (var device in cachedDevices)

@@ -5,10 +5,11 @@ using UnityEngine;
 public class BubbleItem : MonoBehaviour
 {
     private MeshRenderer meshRenderer;
+    private Material bubbleMaterial;
     private ParticleSystem popParticleSystem;
     private JoystickTutorialController tutorialController;
     private Collider bubbleCollider;
-    private bool isPopped = false;
+    private bool isPopped;
 
     void Awake()
     {
@@ -33,7 +34,7 @@ public class BubbleItem : MonoBehaviour
             if (mat != null)
             {
                 meshRenderer.material = mat;
-                SetMaterialOpaque(meshRenderer.material, false);
+                bubbleMaterial = meshRenderer.material;
             }
         }
         if (bubbleCollider != null)
@@ -46,8 +47,8 @@ public class BubbleItem : MonoBehaviour
         if (isPopped) return;
         isPopped = true;
 
-        if (meshRenderer != null && meshRenderer.material != null)
-            SetMaterialOpaque(meshRenderer.material, true);
+        if (bubbleMaterial != null)
+            SetMaterialOpaque(bubbleMaterial);
 
         if (popParticleSystem != null)
         {
@@ -69,14 +70,12 @@ public class BubbleItem : MonoBehaviour
 
     void OnDestroy()
     {
-        if (meshRenderer != null && meshRenderer.material != null)
-            Destroy(meshRenderer.material);
+        if (bubbleMaterial != null)
+            Destroy(bubbleMaterial);
     }
 
-    void SetMaterialOpaque(Material mat, bool opaque)
+    void SetMaterialOpaque(Material mat)
     {
-        if (!opaque) return;
-
         mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.One);
         mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.Zero);
         mat.SetInt("_ZWrite", 1);
@@ -86,7 +85,7 @@ public class BubbleItem : MonoBehaviour
         mat.renderQueue = -1;
 
         Color c = mat.color;
-        c.a = 1.0f;
+        c.a = 1f;
         mat.color = c;
     }
 }

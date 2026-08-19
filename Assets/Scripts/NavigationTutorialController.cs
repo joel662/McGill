@@ -5,6 +5,8 @@ using TMPro;
 
 public class NavigationTutorialController : MonoBehaviour
 {
+    public static NavigationTutorialController Instance { get; private set; }
+
     [Header("UI Panels & Text")]
     public GameObject mainMenuPanel;
     public GameObject navigationModulePanel;
@@ -29,6 +31,7 @@ public class NavigationTutorialController : MonoBehaviour
     private NavigationStep currentStep = NavigationStep.Menu;
 
     private Transform arrowCanvasTransform;
+    private WaitForSeconds waitOneSecond;
 
     private AudioSource audioSource;
     private AudioClip clipIntro;
@@ -40,6 +43,10 @@ public class NavigationTutorialController : MonoBehaviour
 
     void Awake()
     {
+        Instance = this;
+
+        waitOneSecond = new WaitForSeconds(1f);
+
         audioSource = gameObject.AddComponent<AudioSource>();
         audioSource.playOnAwake = false;
         audioSource.spatialBlend = 0f;
@@ -198,7 +205,7 @@ public class NavigationTutorialController : MonoBehaviour
     private IEnumerator WaitForAudioThenShowInstruction(AudioClip nextClip, string instruction)
     {
         yield return StartCoroutine(WaitForCurrentAudioToFinish());
-        yield return new WaitForSeconds(1f);
+        yield return waitOneSecond;
         SetInstructionText(instruction);
         PlayAudio(nextClip);
     }
