@@ -15,7 +15,6 @@ public class BubbleItem : MonoBehaviour
         meshRenderer = GetComponent<MeshRenderer>();
         bubbleCollider = GetComponent<Collider>();
         popParticleSystem = GetComponentInChildren<ParticleSystem>();
-        tutorialController = FindObjectOfType<JoystickTutorialController>();
 
         if (popParticleSystem != null)
         {
@@ -24,9 +23,9 @@ public class BubbleItem : MonoBehaviour
         }
     }
 
-    // Sets up the bubble with the given material and enables rendering/collision
-    public void Initialize(Material mat)
+    public void Initialize(Material mat, JoystickTutorialController controller)
     {
+        tutorialController = controller;
         isPopped = false;
         if (meshRenderer != null)
         {
@@ -68,7 +67,12 @@ public class BubbleItem : MonoBehaviour
         Destroy(gameObject, 3f);
     }
 
-    // Changes material to opaque rendering mode for the pop effect
+    void OnDestroy()
+    {
+        if (meshRenderer != null && meshRenderer.material != null)
+            Destroy(meshRenderer.material);
+    }
+
     void SetMaterialOpaque(Material mat, bool opaque)
     {
         if (!opaque) return;

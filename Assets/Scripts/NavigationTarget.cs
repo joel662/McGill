@@ -8,18 +8,12 @@ public class NavigationTarget : MonoBehaviour
     [Tooltip("Display name shown when hovering over this object")]
     public string displayName;
 
-    [Tooltip("Is this the main waystone object?")]
-    public bool isWaystone = true;
-
     private NavigationTutorialController navigationController;
     private XRSimpleInteractable interactable;
-    private Collider waystoneCollider;
-    private bool hasBeenFound = false;
 
     void Awake()
     {
         interactable = GetComponent<XRSimpleInteractable>();
-        waystoneCollider = GetComponent<Collider>();
         navigationController = FindObjectOfType<NavigationTutorialController>();
 
         if (interactable != null)
@@ -32,26 +26,11 @@ public class NavigationTarget : MonoBehaviour
             displayName = gameObject.name;
     }
 
-    void OnEnable()
-    {
-        hasBeenFound = false;
-        if (waystoneCollider != null)
-            waystoneCollider.enabled = true;
-    }
-
-    // Called when XR controller ray hovers over this object; updates hover text and disables collider if waystone
     void OnHoverEntered(HoverEnterEventArgs args)
     {
         if (navigationController == null) return;
 
         navigationController.SetHoverText(displayName);
-
-        if (isWaystone && !hasBeenFound)
-        {
-            hasBeenFound = true;
-            if (waystoneCollider != null)
-                waystoneCollider.enabled = false;
-        }
     }
 
     // Called when XR controller ray stops hovering; clears the hover text

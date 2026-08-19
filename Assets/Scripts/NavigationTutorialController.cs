@@ -1,7 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
 using System.Collections;
-using System.Collections.Generic;
 using TMPro;
 
 public class NavigationTutorialController : MonoBehaviour
@@ -20,10 +19,7 @@ public class NavigationTutorialController : MonoBehaviour
     public Collider waystoneCollider;
 
     [Header("Arrow Visual Cues")]
-    public RectTransform arrowContainer;
-    public GameObject arrowUIPrefab;
-    public int arrowCount = 1;
-    public float arrowSpacing = 80f;
+    public GameObject arrowCanvas;
     public float hideArrowAngle = 30f;
 
     [Header("References")]
@@ -32,7 +28,7 @@ public class NavigationTutorialController : MonoBehaviour
     private enum NavigationStep { Menu, Intro, FindWaystone, FindPaintbrush, FindColourWheel, FindMusicPanel, Completed }
     private NavigationStep currentStep = NavigationStep.Menu;
 
-    private List<GameObject> activeArrows = new List<GameObject>();
+    private Transform arrowCanvasTransform;
 
     private AudioSource audioSource;
     private AudioClip clipIntro;
@@ -70,6 +66,12 @@ public class NavigationTutorialController : MonoBehaviour
 
         if (playerCamera == null)
             playerCamera = Camera.main?.transform;
+
+        if (arrowCanvas != null)
+        {
+            arrowCanvasTransform = arrowCanvas.transform;
+            arrowCanvas.SetActive(false);
+        }
 
         if (hoverText != null)
             hoverText.text = "";
@@ -110,26 +112,25 @@ public class NavigationTutorialController : MonoBehaviour
             waystoneCanvas.SetActive(true);
 
         SetHoverText("WayStone");
-        SpawnArrows();
+        ShowArrow();
     }
 
-    void SpawnArrows()
+    void ShowArrow()
     {
-        ClearArrows();
-        if (arrowUIPrefab == null || arrowContainer == null) return;
+        if (arrowCanvas != null)
+            arrowCanvas.SetActive(true);
+    }
 
-        for (int i = 0; i < arrowCount; i++)
-        {
-            GameObject arrow = Instantiate(arrowUIPrefab, arrowContainer);
-            float offset = (i - (arrowCount - 1) / 2f) * arrowSpacing;
-            arrow.transform.localPosition = new Vector3(offset, 0f, 0f);
-            activeArrows.Add(arrow);
-        }
+    void HideArrow()
+    {
+        if (arrowCanvas != null)
+            arrowCanvas.SetActive(false);
     }
 
     void UpdateArrowRotations()
     {
         if (waystoneCanvas == null || !waystoneCanvas.activeSelf || playerCamera == null) return;
+        if (arrowCanvasTransform == null) return;
 
         Vector3 toTarget = waystoneCanvas.transform.position - playerCamera.position;
         Vector3 forward = playerCamera.forward;
@@ -144,11 +145,9 @@ public class NavigationTutorialController : MonoBehaviour
             return;
         }
 
-        foreach (GameObject arrow in activeArrows)
-        {
-            if (arrow != null)
-                arrow.transform.localRotation = Quaternion.Euler(0f, 0f, -angle);
-        }
+        // Snap to left (-90) or right (90) based on which side the waystone is
+        float direction = angle > 0 ? -90f : 90f;
+        arrowCanvasTransform.localRotation = Quaternion.Euler(0f, 0f, direction);
     }
 
     public void OnWaystoneFound()
@@ -156,7 +155,7 @@ public class NavigationTutorialController : MonoBehaviour
         if (currentStep != NavigationStep.FindWaystone) return;
 
         currentStep = NavigationStep.FindPaintbrush;
-        ClearArrows();
+        HideArrow();
 
         if (waystoneCollider != null)
             waystoneCollider.enabled = false;
@@ -261,15 +260,6 @@ public class NavigationTutorialController : MonoBehaviour
             homeButtonGO.SetActive(true);
     }
 
-    void ClearArrows()
-    {
-        foreach (GameObject arrow in activeArrows)
-        {
-            if (arrow != null) Destroy(arrow);
-        }
-        activeArrows.Clear();
-    }
-
     public void ShowMainMenu()
     {
         if (audioSource != null && audioSource.isPlaying)
@@ -283,7 +273,7 @@ public class NavigationTutorialController : MonoBehaviour
         if (hoverText != null) hoverText.text = "";
 
         StopAllCoroutines();
-        ClearArrows();
+        HideArrow();
 
         if (waystoneCanvas != null)
             waystoneCanvas.SetActive(false);

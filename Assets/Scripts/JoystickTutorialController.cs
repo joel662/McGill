@@ -121,7 +121,7 @@ public class JoystickTutorialController : MonoBehaviour
                 BubbleItem item = newBubble.GetComponent<BubbleItem>();
                 if (item != null && bubbleMaterials != null && i < bubbleMaterials.Length)
                 {
-                    item.Initialize(bubbleMaterials[i]);
+                    item.Initialize(bubbleMaterials[i], this);
                 }
                 activeBubbles.Add(newBubble);
             }
